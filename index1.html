@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بازی قرینه – ریاضی ششم</title>
+
+<style>
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Tahoma, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background:
+      linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.85)),
+      url("https://images.unsplash.com/photo-1581090700227-1e37b190418e?auto=format&fit=crop&w=1400&q=80");
+    background-size: cover;
+    background-position: center;
+}
+
+h2 {
+    margin: 10px 0;
+    font-size: 1.4rem;
+    color: black;
+    text-align: center;
+}
+
+#stage {
+    position: relative;
+    width: 90vw;
+    max-width: 520px;
+    height: 45vh;
+    max-height: 300px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 22px;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+.symmetry-line {
+    position: absolute;
+    width: 3px;
+    height: 85%;
+    background: #555;
+    left: 50%;
+    top: 7%;
+    transform: translateX(-50%);
+}
+
+.shape-container {
+    width: 42%;
+    aspect-ratio: 1 / 1;
+    cursor: pointer;
+}
+
+.shape {
+    width: 100%;
+    height: 100%;
+    transform-origin: center;
+}
+
+#message {
+    margin-top: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    display: none;
+    text-align: center;
+}
+
+@media (max-width:480px){
+  h2 { font-size:1.2rem;}
+  #stage { height: 40vh; }
+}
+</style>
+</head>
+
+<body>
+    <div style="display: flex;justify-content: center;align-items: center;">
+<h3 style="font-family: iransans, sans-serif; color: #0d47a1;
+           color: #0d47a1;
+           font-size: clamp(14px, 2.5vw, 20px);
+           white-space: nowrap;
+           overflow: hidden;
+           text-align: center;">
+هر یک از شکل های زیر را نیم دور ( 180 درجه ) حول ( دور ) نقطه داده شده بچرخانید و قرینه آنها را پیدا کنید 
+</h3>
+
+</div>
+<h2 id="title">شکل ۱</h2>
+
+<div id="stage">
+    <div class="shape-container" id="leftShape">
+        <svg class="shape" viewBox="0 0 200 200"></svg>
+    </div>
+
+    <div class="symmetry-line"></div>
+
+    <div class="shape-container" id="rightShape">
+        <svg class="shape" viewBox="0 0 200 200"></svg>
+    </div>
+</div>
+
+<div id="message"></div>
+
+<script>
+const shapes = [
+  {name:"مربع", svgColor:`<rect x="30" y="30" width="140" height="140" fill="#ffca28"/>`, svgGray:`<rect x="30" y="30" width="140" height="140" fill="#b0b0b0"/>`, correctAngles:[0,90,180,270]},
+  {name:"مستطیل", svgColor:`<rect x="20" y="60" width="160" height="80" fill="#4fc3f7"/>`, svgGray:`<rect x="20" y="60" width="160" height="80" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+  {name:"مثلث متساوی‌الساقین", svgColor:`<polygon points="100,20 180,180 20,180" fill="#81c784"/>`, svgGray:`<polygon points="100,20 180,180 20,180" fill="#b0b0b0"/>`, correctAngles:[0]},
+  {name:"لوزی", svgColor:`<polygon points="100,30 170,100 100,170 30,100" fill="#ff8a65"/>`, svgGray:`<polygon points="100,30 170,100 100,170 30,100" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+  {name:"شش‌ضلعی منظم", svgColor:`<polygon points="100,20 170,70 170,130 100,180 30,130 30,70" fill="#f06292"/>`, svgGray:`<polygon points="100,20 170,70 170,130 100,180 30,130 30,70" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+  {name:"مثلث متساوی‌الاضلاع", svgColor:`<polygon points="100,20 180,180 20,180" fill="#ffd54f"/>`, svgGray:`<polygon points="100,20 180,180 20,180" fill="#b0b0b0"/>`, correctAngles:[0,120,240]},
+  {name:"بیضی", svgColor:`<ellipse cx="100" cy="100" rx="80" ry="50" fill="#64b5f6"/>`, svgGray:`<ellipse cx="100" cy="100" rx="80" ry="50" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+  {name:"مستطیل افقی", svgColor:`<rect x="20" y="80" width="160" height="40" fill="#81c784"/>`, svgGray:`<rect x="20" y="80" width="160" height="40" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+  {name:"لوزی مورب", svgColor:`<polygon points="100,10 180,100 100,190 20,100" fill="#ffd54f"/>`, svgGray:`<polygon points="100,10 180,100 100,190 20,100" fill="#b0b0b0"/>`, correctAngles:[0,180]},
+];
+
+let index = 0;
+let rotation = 0;
+let spinning = true;
+const tolerance = 20; // ±20 درجه تقریباً درست
+
+const leftEl = document.querySelector("#leftShape svg");
+const rightEl = document.querySelector("#rightShape svg");
+const title = document.getElementById("title");
+const message = document.getElementById("message");
+
+function loadShape() {
+    const s = shapes[index];
+    leftEl.innerHTML = s.svgColor;
+    rightEl.innerHTML = s.svgGray;
+    rightEl.style.transform = "scaleX(-1)";
+    title.textContent = `شکل ${index + 1}: ${s.name}`;
+    rotation = 0;
+    spinning = true;
+    message.style.display = "none";
+}
+loadShape();
+
+// چرخش نرم شکل چپ
+setInterval(() => {
+    if (spinning) {
+        rotation = (rotation + 3) % 360;
+        leftEl.style.transform = `rotate(${rotation}deg)`;
+    }
+}, 40);
+
+// بررسی قرینه تقریباً درست
+function check() {
+    if (!spinning) return;
+    spinning = false;
+    const s = shapes[index];
+    const ok = s.correctAngles.some(a => {
+        let diff = Math.abs(rotation - a) % 360;
+        if (diff > 180) diff = 360 - diff; // کوتاه‌ترین مسیر
+        return diff < tolerance;
+    });
+
+    if (ok) {
+        message.textContent = "🎉 آفرین! قرینه درست است";
+        message.style.color = "green";
+        message.style.display = "block";
+        setTimeout(() => {
+            index++;
+            if (index < shapes.length) loadShape();
+            else message.textContent = "🌟 عالی! تمام شد";
+        }, 1300);
+    } else {
+        message.textContent = "❌ این حالت قرینه نیست";
+        message.style.color = "red";
+        message.style.display = "block";
+        setTimeout(() => {
+            spinning = true;
+            message.style.display = "none";
+        }, 1000);
+    }
+}
+
+leftShape.onclick = check;
+rightShape.onclick = check;
+</script>
+
+</body>
+</html>
